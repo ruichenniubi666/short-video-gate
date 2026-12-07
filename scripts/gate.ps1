@@ -34,7 +34,7 @@ function Resolve-Ffmpeg([string]$Hint) {
 }
 
 $order = @('preflight','generate','frames','post','package','qc')
-$names = @('1 写稿预检','2 生成成片','3 三帧验收','4 后期合成','5 包装层','6 交付质检')
+$names = @('1 写稿预检','2 生成成片','3 三帧验收','4 后期合成','5 剪映包装','6 交付质检')
 
 function OkPath([int]$i) { Join-Path $state ("{0}.{1}.ok" -f $Job, $i) }
 function Show([string]$s) { Write-Output $s }
@@ -150,7 +150,7 @@ switch ($Stage) {
       exit 1
     }
     "passed $(Get-Date -Format s)" | Set-Content (OkPath 4) -Encoding UTF8
-    Show "GATE 4 PASS  解锁第 5 关（包装层）"
+    Show "GATE 4 PASS  解锁第 5 关（剪映包装）"
     exit 0
   }
 
@@ -171,10 +171,10 @@ switch ($Stage) {
       Show "人工核对上面 6 条后加 -Confirm"
       exit 1
     }
-    # 包装后仍必须满足交付规格，防止包装工具导出把画质/响度弄坏
+    # 包装后仍必须满足交付规格，防止剪映导出把画质/响度弄坏
     & powershell -ExecutionPolicy Bypass -File (Join-Path $scriptDir 'video-qc.ps1') -Video $Video -Ffmpeg $Ffmpeg
     if ($LASTEXITCODE -ne 0) {
-      Show "GATE 5 FAIL  包装后规格不达标（分辨率/响度被压坏了），回包装工具重导"
+      Show "GATE 5 FAIL  包装后规格不达标（分辨率/响度被压坏了），回剪映重导"
       exit 1
     }
     "passed $Video $(Get-Date -Format s)" | Set-Content (OkPath 5) -Encoding UTF8
