@@ -38,6 +38,7 @@ powershell -ExecutionPolicy Bypass -File <skill>/scripts/gate.ps1 -Job x1 -Stage
 ```
 
 查看进度：`-Stage status`
+**首次使用先自检**：`scripts/gate.ps1 -Job doctor -Stage doctor`（检查 PowerShell 版本、ffmpeg、临时目录、中文字体）
 
 ### 各关要点
 

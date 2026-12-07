@@ -9,7 +9,7 @@
 #   gate.ps1 -Job <任务名> -Stage status
 param(
   [Parameter(Mandatory=$true)][string]$Job,
-  [Parameter(Mandatory=$true)][ValidateSet('preflight','generate','frames','post','package','qc','status')][string]$Stage,
+  [Parameter(Mandatory=$true)][ValidateSet('preflight','generate','frames','post','package','qc','status','doctor')][string]$Stage,
   [string]$PromptFile,
   [string]$Video,
   [int]$Duration = 15,
@@ -38,6 +38,38 @@ $names = @('1 写稿预检','2 生成成片','3 三帧验收','4 后期合成','
 
 function OkPath([int]$i) { Join-Path $state ("{0}.{1}.ok" -f $Job, $i) }
 function Show([string]$s) { Write-Output $s }
+
+if ($Stage -eq 'doctor') {
+  Show "=== 环境自检 ==="
+  $bad = 0
+  # PowerShell
+  $psv = $PSVersionTable.PSVersion.ToString()
+  if ($PSVersionTable.PSVersion.Major -ge 5) { Show "OK    PowerShell $psv" } else { Show "FAIL  PowerShell $psv 过低（需 5.1+）"; $bad++ }
+  # ffmpeg
+  $ff = Resolve-Ffmpeg $Ffmpeg
+  if ($ff) {
+    $v = (& $ff -version 2>&1 | Select-Object -First 1)
+    Show "OK    ffmpeg: $ff"
+    Show "      $v"
+  } else { Show "FAIL  找不到 ffmpeg（装一个，或设环境变量 CHENGXIAOBANG_FFMPEG 指到 ffmpeg.exe）"; $bad++ }
+  # 临时目录可写
+  try {
+    $probe = Join-Path $env:TEMP ("gate-probe-{0}.tmp" -f (Get-Random))
+    "ok" | Set-Content $probe -Encoding UTF8
+    Remove-Item $probe -Force
+    Show "OK    临时目录可写: $env:TEMP"
+  } catch { Show "FAIL  临时目录不可写: $env:TEMP"; $bad++ }
+  # 中文字体（字幕烧录用）
+  $font = "C:\Windows\Fonts\msyh.ttc"
+  if (Test-Path $font) { Show "OK    中文字体: $font" } else { Show "WARN  未找到 $font，烧字幕时需改用其它字体" }
+  # 脚本完整性
+  foreach ($f in @('preflight.ps1','video-qc.ps1')) {
+    if (Test-Path (Join-Path $scriptDir $f)) { Show "OK    $f" } else { Show "FAIL  缺少 $f"; $bad++ }
+  }
+  Show ""
+  if ($bad -eq 0) { Show "环境就绪，可以按六道闸门开工"; exit 0 }
+  Show "有 $bad 项必须修复后再开工"; exit 1
+}
 
 if ($Stage -eq 'status') {
   Show "=== 任务 $Job 闸门状态（$state）==="
