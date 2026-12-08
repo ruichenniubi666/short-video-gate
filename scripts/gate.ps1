@@ -172,7 +172,11 @@ switch ($Stage) {
       exit 1
     }
     # 包装后仍必须满足交付规格，防止剪映导出把画质/响度弄坏
-    & powershell -ExecutionPolicy Bypass -File (Join-Path $scriptDir 'video-qc.ps1') -Video $Video -Ffmpeg $Ffmpeg
+    if ($Ffmpeg) {
+      & powershell -ExecutionPolicy Bypass -File (Join-Path $scriptDir 'video-qc.ps1') -Video $Video -Ffmpeg $Ffmpeg
+    } else {
+      & powershell -ExecutionPolicy Bypass -File (Join-Path $scriptDir 'video-qc.ps1') -Video $Video
+    }
     if ($LASTEXITCODE -ne 0) {
       Show "GATE 5 FAIL  包装后规格不达标（分辨率/响度被压坏了），回剪映重导"
       exit 1
@@ -184,7 +188,11 @@ switch ($Stage) {
 
   'qc' {
     if (-not $Video -or -not (Test-Path $Video)) { Show "BLOCKED  需要 -Video"; exit 2 }
-    & powershell -ExecutionPolicy Bypass -File (Join-Path $scriptDir 'video-qc.ps1') -Video $Video -Ffmpeg $Ffmpeg
+    if ($Ffmpeg) {
+      & powershell -ExecutionPolicy Bypass -File (Join-Path $scriptDir 'video-qc.ps1') -Video $Video -Ffmpeg $Ffmpeg
+    } else {
+      & powershell -ExecutionPolicy Bypass -File (Join-Path $scriptDir 'video-qc.ps1') -Video $Video
+    }
     if ($LASTEXITCODE -eq 0) {
       "passed $Video $(Get-Date -Format s)" | Set-Content (OkPath 6) -Encoding UTF8
       Show "GATE 6 PASS  允许发布，记得记一行 run-log"
